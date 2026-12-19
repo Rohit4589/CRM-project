@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { toTitleCase } from '../../utils/autoCapitalize';
 
 const AddEditRoomModal = ({ room, allProducts = [], onClose, onSave, saving = false }) => {
   const [name, setName] = useState('');

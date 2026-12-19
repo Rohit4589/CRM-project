@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { toTitleCase } from '../../utils/autoCapitalize';
 
 const AddRoomModal = ({
   isOpen,
