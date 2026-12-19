@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { API_BASE } from '../config/api';
+import { toTitleCase } from '../utils/autoCapitalize';
 import '../styles/Estimates.css';
 
 // Modular Components
