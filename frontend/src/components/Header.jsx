@@ -34,7 +34,8 @@ const Header = ({ onLogout, onToggleSidebar, user, lang = 'en', onLangChange, on
 
   const fetchPendingNotifications = async () => {
     try {
-      const res = await fetch(`${API_BASE}/attendance`);
+      if (typeof document !== 'undefined' && document.hidden) return;
+      const res = await fetch(`${API_BASE}/attendance?status=Pending%20Approval&lite=1`);
       if (!res.ok) return;
       const data = await res.json();
       if (data.success && Array.isArray(data.data)) {
@@ -47,13 +48,14 @@ const Header = ({ onLogout, onToggleSidebar, user, lang = 'en', onLangChange, on
   };
 
   useEffect(() => {
-    fetchPendingNotifications();
-    const interval = setInterval(fetchPendingNotifications, 10000);
+    const initTimer = setTimeout(fetchPendingNotifications, 800);
+    const interval = setInterval(fetchPendingNotifications, 30000);
     const handleAttendanceChange = () => fetchPendingNotifications();
     window.addEventListener('attendance-changed', handleAttendanceChange);
     window.addEventListener('focus', handleAttendanceChange);
 
     return () => {
+      clearTimeout(initTimer);
       clearInterval(interval);
       window.removeEventListener('attendance-changed', handleAttendanceChange);
       window.removeEventListener('focus', handleAttendanceChange);

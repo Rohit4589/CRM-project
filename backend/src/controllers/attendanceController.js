@@ -53,7 +53,8 @@ const calculateDayValue = (hours) => {
 // Filters: date, month, employeeId, siteId, search
 const getAttendance = async (req, res) => {
   try {
-    const { date, month, employeeId, siteId, search } = req.query;
+    const { date, month, employeeId, siteId, search, status, lite } = req.query;
+    const isLite = lite === '1' || lite === 'true';
 
     let query = `
       SELECT 
@@ -75,8 +76,8 @@ const getAttendance = async (req, res) => {
         a.work_hours as "workHours",
         a.day_value as "dayValue",
         a.status,
-        a.in_selfie as "inSelfie",
-        a.out_selfie as "outSelfie",
+        ${isLite ? 'NULL::text' : 'a.in_selfie'} as "inSelfie",
+        ${isLite ? 'NULL::text' : 'a.out_selfie'} as "outSelfie",
         a.in_gps as "inGps",
         a.out_gps as "outGps",
         a.notes,
@@ -90,9 +91,12 @@ const getAttendance = async (req, res) => {
     const params = [];
     let pIdx = 1;
 
-    // Get latest recorded attendance date in system
-    const maxDateRes = await pool.query(`SELECT TO_CHAR(MAX(attendance_date), 'YYYY-MM-DD') as "latestDate" FROM public.attendance;`);
-    const latestDate = maxDateRes.rows[0]?.latestDate || null;
+    // Get latest recorded attendance date in system (skip for lightweight polling)
+    let latestDate = null;
+    if (!isLite || date === 'latest' || date === 'last') {
+      const maxDateRes = await pool.query(`SELECT TO_CHAR(MAX(attendance_date), 'YYYY-MM-DD') as "latestDate" FROM public.attendance;`);
+      latestDate = maxDateRes.rows[0]?.latestDate || null;
+    }
 
     let targetDate = date;
     if (date === 'latest' || date === 'last') {
@@ -120,6 +124,12 @@ const getAttendance = async (req, res) => {
     if (siteId && siteId !== 'all') {
       query += ` AND a.site_id = $${pIdx}`;
       params.push(Number(siteId));
+      pIdx++;
+    }
+
+    if (status && status !== 'all') {
+      query += ` AND a.status = $${pIdx}`;
+      params.push(status);
       pIdx++;
     }
 

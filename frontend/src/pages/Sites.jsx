@@ -20,11 +20,37 @@ import EstimatePreviewModal from '../components/estimates/EstimatePreviewModal';
 import CustomerBillsModal from '../components/sites/CustomerBillsModal';
 import SiteTodoContentArea from '../components/sites/SiteTodoContentArea';
 
+const SITES_CACHE_KEY = 'mi_crm_sites_cache';
+
+const readCachedSites = () => {
+  try {
+    const raw = localStorage.getItem(SITES_CACHE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+};
+
+const writeCachedSites = (list) => {
+  try {
+    if (Array.isArray(list)) {
+      localStorage.setItem(SITES_CACHE_KEY, JSON.stringify(list));
+    }
+  } catch {
+    // Ignore storage quota / privacy mode errors
+  }
+};
+
 const Sites = ({ onNavigate }) => {
-  const [sites, setSites] = useState([]);
+  const [sites, setSites] = useState(() => readCachedSites());
   const [loading, setLoading] = useState(true);
+  const [fetchError, setFetchError] = useState('');
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState('Running');
+  const isMountedRef = React.useRef(true);
+  const retryTimerRef = React.useRef(null);
   
   // Modals
   const [showAddModal, setShowAddModal] = useState(false);
@@ -80,27 +106,63 @@ const Sites = ({ onNavigate }) => {
     contactPersons: []
   });
 
-  // Fetch sites from live database
-  const fetchSites = async () => {
+  // Fetch sites from live database with retry & cache update
+  const fetchSites = async (attempt = 0) => {
+    if (retryTimerRef.current) {
+      clearTimeout(retryTimerRef.current);
+      retryTimerRef.current = null;
+    }
+
     try {
-      setLoading(true);
-      const res = await fetch(`${API_BASE}/sites`);
-      const data = await res.json();
-      if (data.success) {
-        setSites(data.sites);
+      if (attempt === 0 && isMountedRef.current) {
+        setLoading(true);
+        setFetchError('');
       }
+      const res = await fetch(`${API_BASE}/sites`);
+      if (!res.ok) {
+        throw new Error(`Server returned ${res.status}`);
+      }
+      const data = await res.json();
+      if (!data.success) {
+        throw new Error(data.message || 'Failed to load customers');
+      }
+      if (!isMountedRef.current) return;
+      const list = Array.isArray(data.sites) ? data.sites : [];
+      setSites(list);
+      setFetchError('');
+      setLoading(false);
+      writeCachedSites(list);
     } catch (err) {
       console.error('Error fetching sites from database:', err);
-    } finally {
-      setLoading(false);
+      if (!isMountedRef.current) return;
+      // Retry up to 2 times for transient restarts / live cold starts
+      if (attempt < 2) {
+        const delayMs = attempt === 0 ? 1500 : 3000;
+        retryTimerRef.current = setTimeout(() => {
+          fetchSites(attempt + 1);
+        }, delayMs);
+      } else {
+        setFetchError('Unable to load customers right now. Please check connection and retry.');
+        setLoading(false);
+      }
     }
   };
 
   useEffect(() => {
+    isMountedRef.current = true;
     setStatusFilter('Running');
-    fetchSites();
+    fetchSites(0);
     // Check if the office CPU folder bridge is running on http://127.0.0.1:5001
-    checkBridgeStatus(1200).then(res => setBridgeStatus(res));
+    checkBridgeStatus(1200).then(res => {
+      if (isMountedRef.current) setBridgeStatus(res);
+    });
+    return () => {
+      isMountedRef.current = false;
+      if (retryTimerRef.current) {
+        clearTimeout(retryTimerRef.current);
+        retryTimerRef.current = null;
+      }
+    };
   }, []);
 
 
@@ -516,7 +578,9 @@ const Sites = ({ onNavigate }) => {
       });
       const data = await res.json();
       if (data.success) {
-        setSites(sites.filter(s => s.id !== siteToDelete.id && s.dbId !== targetId));
+        const updatedSites = sites.filter(s => s.id !== siteToDelete.id && s.dbId !== targetId);
+        setSites(updatedSites);
+        writeCachedSites(updatedSites);
         if (selectedSite && (selectedSite.id === siteToDelete.id || selectedSite.dbId === targetId)) {
           setSelectedSite(null);
         }
@@ -760,6 +824,9 @@ const Sites = ({ onNavigate }) => {
           {/* Main Sites Table (Modular - Guaranteed No-Cutoff & No Scrollbar) */}
           <SitesTable
             sites={filteredSites}
+            loading={loading}
+            error={fetchError}
+            onRetry={() => fetchSites(0)}
             getStatusBadge={getStatusBadge}
             onView={setSelectedSite}
             onEdit={openEditModal}

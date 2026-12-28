@@ -395,11 +395,8 @@ const EstimatePreviewModal = ({
 
                 {/* Collection Name Banner Spanning Across Both Logo and Company Details */}
                 <div className="print-col-pkg-bottom">
-                  <div className="print-pkg-title">
-                    {activeTier}
-                  </div>
-                  <div className="print-pkg-subtitle">
-                    Furniture &amp; Interior Quotation
+                  <div className="print-pkg-subtitle print-pkg-combined">
+                    {activeTier} :- Furniture &amp; Interior Quotation
                   </div>
                 </div>
               </div>
