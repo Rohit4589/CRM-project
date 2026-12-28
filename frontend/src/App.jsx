@@ -117,6 +117,7 @@ function App() {
     setActiveTab('sites');
     localStorage.removeItem('mi_crm_user');
     localStorage.removeItem('mi_crm_tab');
+    localStorage.removeItem('mi_crm_sites_cache');
     // Reset back to English default
     setLang('en');
     localStorage.removeItem('mi_crm_lang');

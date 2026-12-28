@@ -1171,6 +1171,13 @@
   white-space: nowrap !important;
 }
 
+.print-pkg-subtitle.print-pkg-combined {
+  margin-top: 0 !important;
+  padding-top: 2px !important;
+  padding-bottom: 2px !important;
+  border-top: none !important;
+}
+
 .print-brand-header {
   display: flex;
   align-items: center;
@@ -1937,6 +1944,13 @@
     display: block !important;
     text-align: center !important;
     white-space: nowrap !important;
+  }
+
+  .estimate-printable-sheet .print-pkg-subtitle.print-pkg-combined {
+    margin-top: 0 !important;
+    padding-top: 2px !important;
+    padding-bottom: 2px !important;
+    border-top: none !important;
   }
 
   .estimate-printable-sheet .print-col-details {

@@ -104,7 +104,7 @@ function recalculateEstimate(roomsData = [], options = {}) {
         ...item,
         id: item.id || `item_${roomIdx}_${itemIdx}_${Date.now()}`,
         productName: item.productName || 'Custom Item',
-        description: item.description || READYMADE_DESCRIPTIONS[0],
+        description: item.description === undefined ? READYMADE_DESCRIPTIONS[0] : (item.description ?? ''),
         widthMm,
         heightMm,
         totalArea,

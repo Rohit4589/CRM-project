@@ -2,6 +2,9 @@ import React, { useState, useEffect } from 'react';
 
 const SitesTable = ({
   sites,
+  loading = false,
+  error = '',
+  onRetry,
   getStatusBadge,
   onView,
   onEdit,
@@ -62,7 +65,43 @@ const SitesTable = ({
           </tr>
         </thead>
         <tbody>
-          {(!sites || sites.length === 0) ? (
+          {loading && (!sites || sites.length === 0) ? (
+            <tr>
+              <td colSpan="7" style={{padding: '44px', textAlign: 'center', color: '#7D6C5E'}}>
+                <i className="fa-solid fa-spinner fa-spin" style={{fontSize: '26px', marginBottom: '10px', display: 'block', color: '#A56A30'}}></i>
+                <div style={{fontSize: '13px', fontWeight: '600'}}>Loading customers...</div>
+              </td>
+            </tr>
+          ) : error && (!sites || sites.length === 0) ? (
+            <tr>
+              <td colSpan="7" style={{padding: '40px', textAlign: 'center', color: '#991B1B'}}>
+                <i className="fa-solid fa-circle-exclamation" style={{fontSize: '28px', marginBottom: '10px', display: 'block', color: '#DC2626'}}></i>
+                <div style={{fontSize: '13px', fontWeight: '600', marginBottom: '12px'}}>{error}</div>
+                {onRetry && (
+                  <button
+                    type="button"
+                    onClick={onRetry}
+                    style={{
+                      background: '#4A2C17',
+                      color: '#FFFFFF',
+                      border: 'none',
+                      borderRadius: '6px',
+                      padding: '7px 16px',
+                      fontSize: '12.5px',
+                      fontWeight: '700',
+                      cursor: 'pointer',
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '6px'
+                    }}
+                  >
+                    <i className="fa-solid fa-rotate-right"></i>
+                    Retry
+                  </button>
+                )}
+              </td>
+            </tr>
+          ) : (!sites || sites.length === 0) ? (
             <tr>
               <td colSpan="7" style={{padding: '40px', textAlign: 'center', color: '#9CA3AF'}}>
                 <i className="fa-solid fa-location-dot" style={{fontSize: '32px', marginBottom: '10px', display: 'block', color: '#D1C2AF'}}></i>

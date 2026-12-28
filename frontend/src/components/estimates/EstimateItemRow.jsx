@@ -388,11 +388,12 @@ const EstimateItemRow = ({
   };
 
   const openUpward = isLastItem && index >= 1;
+  const isPopupOpen = showProductSuggestions || showCatalogDropdown;
 
   return (
-    <tr data-nav-row="true" style={{ position: 'relative', zIndex: showProductSuggestions ? 99999 : 1 }}>
+    <tr data-nav-row="true" style={{ position: 'relative', zIndex: isPopupOpen ? 99999 : 1 }}>
       {/* Product Name Column - Directly Editable + Dynamic Recommendations Dropdown */}
-      <td style={{ fontWeight: '600', position: 'relative', zIndex: showProductSuggestions ? 99999 : 1 }}>
+      <td style={{ fontWeight: '600', position: 'relative', zIndex: isPopupOpen ? 99999 : 1 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '4px', width: '100%' }}>
           <div style={{ position: 'relative', flex: 1, minWidth: 0 }}>
             <input
